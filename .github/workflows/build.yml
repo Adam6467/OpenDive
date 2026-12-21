@@ -1,0 +1,40 @@
+name: Build OpenDive (Rust + C++20)
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build-windows:
+    runs-on: windows-2022
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Build Rust Core DLL
+        working-directory: rust_core
+        run: cargo build --release
+
+      - name: Configure C++20 UI (CMake + MSVC)
+        run: cmake -B cpp_ui/build -S cpp_ui -A x64
+
+      - name: Build OpenDive.exe
+        run: cmake --build cpp_ui/build --config Release --parallel
+
+      - name: Package Release
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Copy-Item cpp_ui/build/Release/VelvetDive.exe dist/
+          Copy-Item rust_core/target/release/velvet_core.dll dist/
+          Compress-Archive -Path dist/* -DestinationPath VelvetDive-Windows.zip -Force
+
+      - name: Upload Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: OpenDive-Windows
+          path: OpenDive-Windows.zip
