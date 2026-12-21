@@ -10,7 +10,7 @@ jobs:
     runs-on: windows-2022
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Setup Rust stable
         uses: dtolnay/rust-toolchain@stable
@@ -22,19 +22,20 @@ jobs:
       - name: Configure C++20 UI (CMake + MSVC)
         run: cmake -B cpp_ui/build -S cpp_ui -A x64
 
-      - name: Build OpenDive.exe
+      - name: Build EXE
         run: cmake --build cpp_ui/build --config Release --parallel
 
-      - name: Package Release
+      - name: Collect Files
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Path dist -Force | Out-Null
-          Copy-Item cpp_ui/build/Release/VelvetDive.exe dist/
-          Copy-Item rust_core/target/release/velvet_core.dll dist/
-          Compress-Archive -Path dist/* -DestinationPath VelvetDive-Windows.zip -Force
+          Copy-Item cpp_ui/build/Release/*.exe dist/
+          Copy-Item rust_core/target/release/*.dll dist/
+          Get-ChildItem dist
 
       - name: Upload Artifact
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: OpenDive-Windows
-          path: OpenDive-Windows.zip
+          path: dist/
+          if-no-files-found: error
